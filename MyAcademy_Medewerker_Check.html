@@ -65,7 +65,26 @@ tr.row:hover{background:#f9fafb}
 .hist .mods{max-height:420px;overflow:auto}
 .t-exempt{background:#e0e7ff;color:#3730a3}.t-cancel{background:#f3f4f6;color:#9ca3af;text-decoration:line-through}
 .stud{background:#fdf2e3;color:#9a4d0a}
-.sh{display:inline-block;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:4px;font-size:10px;padding:0 5px;margin-left:4px;vertical-align:middle}
+.sh{display:inline-block;border-radius:4px;font-size:10px;font-weight:700;padding:0 5px;margin-left:4px;vertical-align:middle;background:#fde68a;color:#78350f}
+.sh.h3{background:#fb923c;color:#fff}.sh.h4{background:#dc2626;color:#fff}
+.mx{overflow-x:auto;margin-top:8px}
+.mx table{border-collapse:separate;border-spacing:0;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;width:auto;min-width:100%}
+.mx th{background:#f9fafb;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line);padding:6px 8px;cursor:default;white-space:normal}
+.mx th.col{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;vertical-align:bottom;max-height:150px;height:150px;width:34px;padding:8px 4px;font-size:11px;font-weight:500;border-left:1px solid #f1f1f1;border-bottom:0;border-top:1px solid var(--line)}
+.mx th.col b{display:block;font-size:10px;color:var(--muted);font-weight:500}
+.mx td{padding:5px 8px;border-bottom:1px solid #f1f1f1;border-left:1px solid #f1f1f1}
+.mx td.c{text-align:center;width:34px;background:#fff}
+.mx td.c.on{background:#fff7ed}
+.mx tr:hover td{background:#f3f4f6}.mx tr:hover td.c.on{background:#ffedd5}
+.mx .dot{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle}
+.mx .dot.open{background:#3b82f6}.mx .dot.late{background:#dc2626}.mx .dot.failed{background:#dc2626;border:2px solid #7f1d1d;width:12px;height:12px}.mx .dot.done{background:#22c55e}
+.mx td.mod{min-width:260px;white-space:nowrap}
+.mx td.imp{text-align:right;white-space:nowrap;color:var(--muted);font-size:11px}
+.mx .bar2{display:inline-block;height:8px;background:#f59e0b;border-radius:3px;vertical-align:middle;margin-left:6px}
+.mx tr.lever td.mod{font-weight:600}
+.mx tfoot td{background:#f9fafb;font-size:11px;color:var(--muted);text-align:center;border-top:1px solid var(--line)}
+.legend{font-size:11px;color:var(--muted);margin-top:6px;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.legend .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;vertical-align:middle}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px;display:none}
 .panel.show{display:block}
 .panel h3{margin:0 0 6px;font-size:15px}
@@ -94,7 +113,7 @@ tr.row:hover{background:#f9fafb}
     <span class="st" id="dropst"></span>
   </div>
   <div class="stats" id="stats"></div>
-  <p style="font-size:12px;color:var(--muted);margin:-6px 0 12px">↻ = status overgenomen uit de (recentere) leerhistoriek · HF = hoofdfunctie, DF = deelfunctie · <span class="sh">×3</span> = zelfde module zit in 3 trajecten van deze medewerker (telt maar 1× als te doen)</p>
+  <p style="font-size:12px;color:var(--muted);margin:-6px 0 12px">↻ = status overgenomen uit de (recentere) leerhistoriek · HF = hoofdfunctie, DF = deelfunctie · <span class="sh">×2</span> <span class="sh h3">×3</span> <span class="sh h4">×4+</span> = zelfde module zit in meerdere trajecten (telt maar 1× als te doen; donkerder = meer impact)</p>
   <div class="panel" id="ovlp"></div>
   <div class="toolbar">
     <input id="q" type="search" placeholder="Zoek op naam, D-nummer, rol, manager, divisie…" autofocus>
@@ -169,6 +188,7 @@ function qtHit(e) {
   const hits = e.history.filter(m => m.t.toLowerCase().includes(qt) && !/geannuleerd/i.test(m.s));
   return '<br>' + hits.slice(0, 3).map(m => `<span class="tag t-${hstate(m.s)}">${esc(m.t.length > 40 ? m.t.slice(0, 38) + '…' : m.t)} · ${esc(m.s)}${m.c ? ' · ' + m.c : ''}</span>`).join(' ') + (hits.length > 3 ? ` <small>+${hits.length - 3}</small>` : '');
 }
+const shc = n => n >= 4 ? 'sh h4' : n === 3 ? 'sh h3' : 'sh';
 const hstate = st => /^Voltooid/.test(st) ? 'done' : /Vrijgesteld/.test(st) ? 'exempt' : /geannuleerd/i.test(st) ? 'cancel' : /Over tijd/.test(st) ? 'late' : /Gezakt/.test(st) ? 'failed' : 'open';
 function barCls(e) { const p = e.summary.pct; return p == null ? '' : e.summary.late || e.summary.failed ? 'bad' : p < 100 ? 'warn' : ''; }
 
@@ -215,12 +235,22 @@ function detail(e) {
       <span class="tag t-${ps}">${esc(p.program_status || 'onbekend')}</span>
       ${p.cert_status ? `<span class="tag t-${/certif|qualif/i.test(p.cert_status) ? 'done' : 'open'}">${esc(p.cert_status)}</span>` : ''}
       <span class="cnt">${p.modules.filter(m => m.state === 'done').length}/${p.modules.length} modules · ${p.type}${p.end ? ' · deadline ' + p.end : ''}</span>
-    </div><div class="mods">${p.modules.map(m => `<div class="mod"><span>${icon(m.state)} ${esc(m.module)}${m.shared > 1 ? `<span class="sh" title="zit in ${m.shared} trajecten">×${m.shared}</span>` : ''}</span><span class="ty">${esc(m.type)}</span><span class="tag t-${m.state}" title="${m.src === 'lp' ? 'Status uit leerhistoriek (recenter dan trajectexport)' : ''}">${esc(m.status)}${m.src === 'lp' ? ' ↻' : ''}</span><span class="dt">${m.completion || (m.end ? '⏱ ' + m.end : '')}</span></div>`).join('')}</div></div>`;
+    </div><div class="mods">${p.modules.map(m => `<div class="mod"><span>${icon(m.state)} ${esc(m.module)}${m.shared > 1 ? `<span class="${shc(m.shared)}" title="zit in ${m.shared} trajecten">×${m.shared}</span>` : ''}</span><span class="ty">${esc(m.type)}</span><span class="tag t-${m.state}" title="${m.src === 'lp' ? 'Status uit leerhistoriek (recenter dan trajectexport)' : ''}">${esc(m.status)}${m.src === 'lp' ? ' ↻' : ''}</span><span class="dt">${m.completion || (m.end ? '⏱ ' + m.end : '')}</span></div>`).join('')}</div></div>`;
   }).join('');
   const uniq = new Map();
-  for (const m of missing) for (const o of m.open) { const k = o.module + '|' + o.type; (uniq.get(k) || uniq.set(k, {o, tracks: []}).get(k)).tracks.push(m.name); }
+  for (const m of missing) for (const o of m.open) { const k = o.module + '|' + o.type; (uniq.get(k) || uniq.set(k, {o, tracks: new Set()}).get(k)).tracks.add(m.name); }
   const entries = missing.reduce((a, m) => a + m.open.length, 0);
-  const miss = missing.length ? `<div class="missing"><b>Nog te doen voor certificatie: ${uniq.size} unieke modules${entries > uniq.size ? ` <small style="font-weight:400">(${entries} vermeldingen in ${missing.length} trajecten — ${entries - uniq.size} dubbel)</small>` : ''}</b>${[...uniq.values()].sort((a, b) => b.tracks.length - a.tracks.length || a.o.module.localeCompare(b.o.module)).map(({o, tracks}) => `<div>${icon(o.state)} <b>${esc(o.module)}</b> <span class="tl">${esc(o.type)}</span>${tracks.length > 1 ? `<span class="sh">×${tracks.length}</span>` : ''} <span class="tl">— ${tracks.map(esc).join(' · ')}</span></div>`).join('')}</div>` : `<div class="missing" style="background:var(--okbg);border-color:#bbf7d0"><b>✅ Alle toegewezen trajecten zijn voltooid.</b></div>`;
+  const short = n => n.replace(/^Competence: /, '').replace(/ NL$/, '');
+  const cols = missing.map(m => m.name);
+  const rows = [...uniq.values()].sort((a, b) => b.tracks.size - a.tracks.size || (a.o.state === 'late' ? -1 : 0) - (b.o.state === 'late' ? -1 : 0) || a.o.module.localeCompare(b.o.module));
+  const maxT = cols.length;
+  const openPerCol = cols.map(c => missing.find(m => m.name === c).open.length);
+  const matrix = `<div class="mx"><table>
+    <thead><tr><th style="text-align:left;vertical-align:bottom">Open module</th>${cols.map((c, i) => `<th class="col" title="${esc(c)}">${esc(short(c))}<b>${openPerCol[i]} open</b></th>`).join('')}<th style="vertical-align:bottom;text-align:right">sluit</th></tr></thead>
+    <tbody>${rows.map(({o, tracks}) => `<tr class="${tracks.size > 1 ? 'lever' : ''}"><td class="mod">${esc(o.module)} <span class="tl">${esc(o.type)}</span></td>${cols.map(c => `<td class="c ${tracks.has(c) ? 'on' : ''}">${tracks.has(c) ? `<span class="dot ${o.state}" title="${esc(o.status)}"></span>` : ''}</td>`).join('')}<td class="imp"><span class="${shc(tracks.size)}" style="margin:0">${tracks.size}</span><span class="bar2" style="width:${Math.round(40 * tracks.size / maxT)}px"></span></td></tr>`).join('')}</tbody>
+  </table></div>
+  <div class="legend"><span><span class="dot" style="background:#3b82f6"></span>open / ingeschreven</span><span><span class="dot" style="background:#dc2626"></span>over tijd of gezakt</span><span>Vet = sluit meerdere trajecten tegelijk · kolomkop toont aantal open modules per traject · rijen gesorteerd op impact</span></div>`;
+  const miss = missing.length ? `<div class="missing"><b>Nog te doen voor certificatie: ${uniq.size} unieke modules${entries > uniq.size ? ` <small style="font-weight:400">(${entries} vermeldingen in ${missing.length} trajecten — ${entries - uniq.size} dubbel)</small>` : ''}</b>${matrix}</div>` : `<div class="missing" style="background:var(--okbg);border-color:#bbf7d0"><b>✅ Alle toegewezen trajecten zijn voltooid.</b></div>`;
   return roles + ph + miss + history(e);
 }
 function history(e) {
@@ -249,7 +279,7 @@ function renderOverlap() {
     <p>${ov.length} modules komen in meer dan één verplicht traject voor. Over alle medewerkers samen: <b>${tot}</b> open vermeldingen, maar slechts <b>${un}</b> unieke modules — <b>${tot - un}</b> (${tot ? Math.round(100 * (tot - un) / tot) : 0}%) is dubbeltelling. Eén keer afwerken = overal in orde.</p>
     <input type="search" placeholder="filter op module of traject…" style="padding:6px 10px;border:1px solid var(--line);border-radius:6px;width:100%;margin-bottom:8px" oninput="const v=this.value.toLowerCase();this.nextElementSibling.querySelectorAll('tbody tr').forEach(r=>r.style.display=r.dataset.k.includes(v)?'':'none')">
     <table><thead><tr><th>Module</th><th>Type</th><th>Trajecten</th><th>Medewerkers</th><th>Nog open bij</th></tr></thead><tbody>
-    ${ov.map(o => `<tr data-k="${esc((o.module + ' ' + o.tracks.join(' ')).toLowerCase())}"><td><b>${esc(o.module)}</b><br><span class="tl">${o.tracks.map(esc).join(' · ')}</span></td><td class="tl">${esc(o.type)}</td><td><b>${o.tracks.length}</b></td><td>${o.emps}</td><td>${o.open ? `<span class="tag t-open">${o.open}</span>` : '<span class="tag t-done">0</span>'}</td></tr>`).join('')}
+    ${ov.map(o => `<tr data-k="${esc((o.module + ' ' + o.tracks.join(' ')).toLowerCase())}"><td><b>${esc(o.module)}</b><br><span class="tl">${o.tracks.map(esc).join(' · ')}</span></td><td class="tl">${esc(o.type)}</td><td style="white-space:nowrap"><span class="${shc(o.tracks.length)}" style="margin:0">${o.tracks.length}</span><span class="bar2" style="display:inline-block;height:8px;background:#f59e0b;border-radius:3px;vertical-align:middle;margin-left:6px;width:${Math.round(120 * o.tracks.length / (ov[0]?.tracks.length || 1))}px"></span></td><td>${o.emps}</td><td>${o.open ? `<span class="tag t-open">${o.open}</span>` : '<span class="tag t-done">0</span>'}</td></tr>`).join('')}
     </tbody></table>`;
 }
 document.getElementById('ovl').onclick = () => document.getElementById('ovlp').classList.toggle('show');
